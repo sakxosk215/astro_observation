@@ -1649,31 +1649,7 @@ if search_pressed:
 
             else:
 
-                selected = results[0]
-
-                address = selected.get("address", {})
-
-                selected_lat = float(selected["lat"])
-
-                selected_lon = float(selected["lon"])
-
-                selected_name = (
-                    selected.get("name")
-                    or address.get("city")
-                    or address.get("town")
-                    or address.get("county")
-                    or "선택한 위치"
-                )
-
-                st.session_state["applied_latitude"] = selected_lat
-
-                st.session_state["applied_longitude"] = selected_lon
-
-                st.session_state["applied_location_name"] = selected_name
-
-                st.session_state["location_results"] = []
-
-                st.rerun()
+                st.session_state["location_results"] = results
 
         except Exception as e:
 
