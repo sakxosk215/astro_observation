@@ -1,5 +1,6 @@
 import base64
 import json
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from PIL import Image
@@ -1490,11 +1491,10 @@ def search_location(search_text):
 
     headers = {"User-Agent": "AstroObservationClubApp/1.0"}
 
-    search_text = search_text.strip()
+    search_text = " ".join(search_text.strip().split())
 
-    search_candidates = [
-        search_text,
-    ]
+    if not search_text:
+        return []
 
     allowed_types = {
         "city",
@@ -1512,16 +1512,26 @@ def search_location(search_text):
         "administrative",
         "locality",
     }
-    final_results = []
-    seen = set()
 
-    for candidate in search_candidates:
+    search_words = search_text.split()
+
+    search_candidates = [search_text]
+
+    # 복합 지역명 검색이 실패하면
+    # 마지막 지역명으로 다시 검색
+    if len(search_words) > 1:
+        search_candidates.append(search_words[-1])
+
+    for index, candidate in enumerate(search_candidates):
+
+        if index > 0:
+            time.sleep(1.1)
 
         params = {
             "q": f"{candidate}, 대한민국",
             "format": "jsonv2",
             "countrycodes": "kr",
-            "limit": 10,
+            "limit": 30,
             "addressdetails": 1,
             "accept-language": "ko",
         }
@@ -1530,12 +1540,25 @@ def search_location(search_text):
             url,
             params=params,
             headers=headers,
-            timeout=(5, 30),
+            timeout=(5, 20),
         )
 
         response.raise_for_status()
 
         results = response.json()
+
+        # 검색 결과 확인용
+        print(f"\n검색어: {candidate}")
+
+        for item in results:
+            print("지역명:", item.get("name"))
+            print("전체 주소:", item.get("display_name"))
+            print("주소 정보:", item.get("address"))
+            print("지역 유형:", item.get("addresstype"))
+            print("--------------------")
+
+        final_results = []
+        seen = set()
 
         for result in results:
 
@@ -1544,16 +1567,33 @@ def search_location(search_text):
             if address_type not in allowed_types:
                 continue
 
+            address = result.get("address", {})
+
+            full_address = " ".join(
+                [
+                    result.get("name", ""),
+                    result.get("display_name", ""),
+                    *[str(value) for value in address.values()],
+                ]
+            )
+
+            # 입력한 모든 지역명이 포함되어야 함
+            if not all(word in full_address for word in search_words):
+                continue
+
             lat = result.get("lat")
             lon = result.get("lon")
 
-            key = (result.get("display_name", ""), lat, lon)
+            key = (lat, lon)
 
             if key not in seen:
                 seen.add(key)
                 final_results.append(result)
 
-    return final_results
+        if final_results:
+            return final_results
+
+    return []
 
 
 # ==========================================
