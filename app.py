@@ -1494,9 +1494,6 @@ def search_location(search_text):
 
     search_candidates = [
         search_text,
-        f"{search_text}시",
-        f"{search_text}군",
-        f"{search_text}읍",
     ]
 
     allowed_types = {
@@ -1590,8 +1587,10 @@ if "location_results" not in st.session_state:
 
 with st.sidebar.form("location_search_form"):
 
-    search_text = st.text_input("🔎 장소 검색", placeholder="예: 용인, 안동, 소백산")
-
+    search_text = st.text_input(
+        "🔎 장소 검색",
+        placeholder="예: 용인 역북동, 안동 송천동",
+    )
     search_pressed = st.form_submit_button("검색", use_container_width=True)
 
 
