@@ -1499,8 +1499,22 @@ def search_location(search_text):
         f"{search_text}읍",
     ]
 
-    allowed_types = {"city", "county", "town", "village", "municipality"}
-
+    allowed_types = {
+        "city",
+        "county",
+        "town",
+        "village",
+        "municipality",
+        "city_district",
+        "district",
+        "borough",
+        "suburb",
+        "quarter",
+        "neighbourhood",
+        "hamlet",
+        "administrative",
+        "locality",
+    }
     final_results = []
     seen = set()
 
@@ -1789,7 +1803,11 @@ def get_weather(latitude, longitude):
         ),
     }
 
-    response = requests.get(url, params=params, timeout=(5,30), )
+    response = requests.get(
+        url,
+        params=params,
+        timeout=(5, 30),
+    )
 
     response.raise_for_status()
 
@@ -5091,6 +5109,56 @@ a.anchor-link {
         "🌙 7일 달 상세 정보",
         expanded=False,
     ):
+
+        moon_weekly_rows = []
+
+        for _, row in weekly_df.head(7).iterrows():
+
+            target_date = pd.to_datetime(row["날짜"]).date()
+
+            rise_set = engine.get_moon_rise_set_for_date(target_date)
+
+            moonrise = rise_set["월출"]
+            moonset = rise_set["월몰"]
+
+            # 월출 표시
+            if moonrise is None:
+                moonrise_text = "-"
+
+            elif moonrise.date() == target_date:
+                moonrise_text = moonrise.strftime("%H:%M")
+
+            else:
+                moonrise_text = moonrise.strftime("%m/%d %H:%M")
+
+            # 월몰 표시
+            if moonset is None:
+                moonset_text = "-"
+
+            elif moonset.date() == target_date:
+                moonset_text = moonset.strftime("%H:%M")
+
+            else:
+                moonset_text = moonset.strftime("%m/%d %H:%M")
+
+            moon_weekly_rows.append(
+                {
+                    "날짜": target_date.strftime("%m/%d"),
+                    "달 모양": row["달 위상"],
+                    "밝기 %": round(row["달 밝기 %"]),
+                    "월출": moonrise_text,
+                    "월몰": moonset_text,
+                    "밤 달 상태": row["달 상태"],
+                }
+            )
+
+        moon_weekly_df = pd.DataFrame(moon_weekly_rows)
+
+        st.dataframe(
+            moon_weekly_df,
+            use_container_width=True,
+            hide_index=True,
+        )
 
         moon_weekly_df = weekly_df[
             [

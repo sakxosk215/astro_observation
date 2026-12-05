@@ -630,6 +630,67 @@ class AstronomyEngine:
             "월몰": moonset,
         }
 
+    def get_moon_rise_set_for_date(
+        self,
+        target_date,
+    ):
+
+        if isinstance(target_date, str):
+            target_date = datetime.fromisoformat(target_date).date()
+
+        search_start = datetime(
+            target_date.year,
+            target_date.month,
+            target_date.day,
+            12,
+            0,
+            0,
+            tzinfo=KST,
+        )
+
+        search_end = search_start + timedelta(days=1)
+
+        t0 = self.ts.from_datetime(search_start)
+
+        t1 = self.ts.from_datetime(search_end)
+
+        moon_up_function = almanac.risings_and_settings(
+            self.eph,
+            self.moon,
+            self.topos,
+        )
+
+        times, events = almanac.find_discrete(
+            t0,
+            t1,
+            moon_up_function,
+        )
+
+        moonrise = None
+        moonset = None
+
+        for t, event in zip(
+            times,
+            events,
+        ):
+
+            local_time = t.astimezone(KST)
+
+            if bool(event):
+
+                if moonrise is None:
+                    moonrise = local_time
+
+            else:
+
+                if moonset is None:
+                    moonset = local_time
+
+        return {
+            "월출": moonrise,
+            "월몰": moonset,
+        }
+
     @staticmethod
     def _ensure_kst(dt):
         """naive datetime은 KST로 간주하고, aware datetime은 KST로 변환한다."""
